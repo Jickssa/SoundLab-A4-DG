@@ -1,0 +1,46 @@
+name: A4OF source release
+
+on:
+  push:
+    tags:
+      - 'a4of-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate source with GCC
+        working-directory: research/a4of-runtime-simulator
+        run: make clean test CC=gcc
+
+      - name: Validate source with Clang
+        working-directory: research/a4of-runtime-simulator
+        run: make clean test CC=clang
+
+      - name: Assemble source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/a4of-runtime-simulator
+          cp -R research/a4of-runtime-simulator/Makefile             research/a4of-runtime-simulator/README.md             research/a4of-runtime-simulator/RELEASE.md             research/a4of-runtime-simulator/VALIDATION.md             research/a4of-runtime-simulator/include             research/a4of-runtime-simulator/src             research/a4of-runtime-simulator/tests             dist/a4of-runtime-simulator/
+          cp LICENSE dist/a4of-runtime-simulator/LICENSE
+          tar -C dist -czf a4of-runtime-simulator-source.tar.gz a4of-runtime-simulator
+          sha256sum dist/a4of-runtime-simulator-source.tar.gz > dist/SHA256SUMS.txt
+
+      - name: Upload source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: a4of-runtime-simulator-source
+          path: |
+            dist/a4of-runtime-simulator-source.tar.gz
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
